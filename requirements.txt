@@ -14,3 +14,10 @@ dashscope==1.25.13
 chromadb==1.5.4
 pypdf==6.8.0
 
+# Pydantic v2 — 数据建模核心
+pydantic>=2.0.0
+
+# Dev dependencies (install with: pip install -r requirements.txt)
+pytest>=8.0
+pytest-asyncio>=0.24
+pytest-mock>=3.14

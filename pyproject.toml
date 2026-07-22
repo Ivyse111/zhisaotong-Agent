@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=75.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "zhisaotong-agent"
+version = "1.0.0"
+description = "基于 LangChain ReAct Agent + RAG + Streamlit 的扫地机器人智能客服系统"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Ivyse111" },
+]
+keywords = ["langchain", "rag", "agent", "streamlit", "llm", "chatbot"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    "streamlit>=1.45.1",
+    "langchain>=1.2.10",
+    "langchain-core>=1.2.17",
+    "langchain-community>=0.4.1",
+    "langchain-chroma>=1.1.0",
+    "langchain-text-splitters>=1.1.1",
+    "langchain-classic>=1.0.2",
+    "langgraph>=1.0.10",
+    "PyYAML>=6.0.2",
+    "dashscope>=1.25.13",
+    "chromadb>=1.5.4",
+    "pypdf>=6.8.0",
+    "pydantic>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "pytest-mock>=3.14",
+]
+
+[tool.setuptools.packages.find]
+include = ["agent*", "rag*", "model*", "utils*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]

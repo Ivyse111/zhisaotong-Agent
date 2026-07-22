@@ -1,45 +1,39 @@
-import sys
-from pathlib import Path
+"""ReAct Agent 核心 —— LangChain ReAct Agent + LangGraph。"""
 
-# 确保项目根目录在 sys.path 中，兼容直接运行和模块运行两种方式
-_project_root = Path(__file__).resolve().parent.parent
-if str(_project_root) not in sys.path:
-    sys.path.insert(0, str(_project_root))
+from __future__ import annotations
 
 from langchain.agents import create_agent
+
+from agent.tools.agent_tools import ALL_TOOLS
+from agent.tools.middleware import monitor_tool, log_before_model, report_prompt_switch
 from model.factory import chat_model
 from utils.prompt_loader import load_system_prompts
-from agent.tools.agent_tools import (rag_summarize, get_weather, get_user_location, get_user_id,
-                                     get_current_month, fetch_external_data, fill_context_for_report)
-from agent.tools.middleware import monitor_tool, log_before_model, report_prompt_switch
 
 
 class ReactAgent:
-    def __init__(self):
+    """ReAct Agent —— 基于 LangChain 的推理-行动智能体。"""
+
+    def __init__(self) -> None:
         self.agent = create_agent(
             model=chat_model,
             system_prompt=load_system_prompts(),
-            tools=[rag_summarize, get_weather, get_user_location, get_user_id,
-                   get_current_month, fetch_external_data, fill_context_for_report],
+            tools=ALL_TOOLS,
             middleware=[monitor_tool, log_before_model, report_prompt_switch],
         )
 
     def execute_stream(self, query: str):
-        input_dict = {
-            "messages": [
-                {"role": "user", "content": query},
-            ]
-        }
-
-        # 第三个参数context就是上下文runtime中的信息，就是我们做提示词切换的标记
+        """流式执行 Agent，逐 chunk 返回模型输出。"""
+        input_dict = {"messages": [{"role": "user", "content": query}]}
         for chunk in self.agent.stream(input_dict, stream_mode="values", context={"report": False}):
             latest_message = chunk["messages"][-1]
             if latest_message.content:
                 yield latest_message.content.strip() + "\n"
 
 
-if __name__ == '__main__':
-    agent = ReactAgent()
+__all__ = ["ReactAgent"]
 
+
+if __name__ == "__main__":
+    agent = ReactAgent()
     for chunk in agent.execute_stream("给我生成我的使用报告"):
         print(chunk, end="", flush=True)

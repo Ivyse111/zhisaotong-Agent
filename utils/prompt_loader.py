@@ -1,58 +1,41 @@
-import sys
-from pathlib import Path
+"""提示词加载器 —— 从文件加载 System Prompt。"""
 
-# 确保项目根目录在 sys.path 中，兼容直接运行和模块运行两种方式
-_project_root = Path(__file__).resolve().parent.parent
-if str(_project_root) not in sys.path:
-    sys.path.insert(0, str(_project_root))
+from __future__ import annotations
+
+from pathlib import Path
 
 from utils.config_handler import prompts_conf
 from utils.path_tool import get_abs_path
 from utils.logger_handler import logger
+from utils.exceptions import ConfigNotFoundError
 
 
-def load_system_prompts():
+def _load_prompt_from_config(key: str) -> str:
+    """从 prompts.yml 中读取路径 key 对应的提示词文件内容。"""
     try:
-        system_prompt_path = get_abs_path(prompts_conf["main_prompt_path"])
-    except KeyError as e:
-        logger.error(f"[load_system_prompts]在yaml配置项中没有main_prompt_path配置项")
-        raise e
+        prompt_path = get_abs_path(prompts_conf[key])
+    except KeyError:
+        raise ConfigNotFoundError(f"prompts.yml 中缺少配置项: {key}")
 
     try:
-        return open(system_prompt_path, "r", encoding="utf-8").read()
+        return Path(prompt_path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise ConfigNotFoundError(f"提示词文件不存在: {prompt_path}")
     except Exception as e:
-        logger.error(f"[load_system_prompts]解析系统提示词出错，{str(e)}")
-        raise e
+        logger.error("解析提示词 %s 出错: %s", prompt_path, e)
+        raise
 
 
-def load_rag_prompts():
-    try:
-        rag_prompt_path = get_abs_path(prompts_conf["rag_summarize_prompt_path"])
-    except KeyError as e:
-        logger.error(f"[load_rag_prompts]在yaml配置项中没有rag_summarize_prompt_path配置项")
-        raise e
-
-    try:
-        return open(rag_prompt_path, "r", encoding="utf-8").read()
-    except Exception as e:
-        logger.error(f"[load_rag_prompts]解析RAG总结提示词出错，{str(e)}")
-        raise e
+def load_system_prompts() -> str:
+    return _load_prompt_from_config("main_prompt_path")
 
 
-def load_report_prompts():
-    try:
-        report_prompt_path = get_abs_path(prompts_conf["report_prompt_path"])
-    except KeyError as e:
-        logger.error(f"[load_report_prompts]在yaml配置项中没有report_prompt_path配置项")
-        raise e
-
-    try:
-        return open(report_prompt_path, "r", encoding="utf-8").read()
-    except Exception as e:
-        logger.error(f"[load_report_prompts]解析报告生成提示词出错，{str(e)}")
-        raise e
+def load_rag_prompts() -> str:
+    return _load_prompt_from_config("rag_summarize_prompt_path")
 
 
-if __name__ == '__main__':
-    print(load_report_prompts())
+def load_report_prompts() -> str:
+    return _load_prompt_from_config("report_prompt_path")
 
+
+__all__ = ["load_system_prompts", "load_rag_prompts", "load_report_prompts"]

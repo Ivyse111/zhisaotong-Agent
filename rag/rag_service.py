@@ -1,25 +1,20 @@
+"""RAG 检索摘要服务。"""
 
-"""
-总结服务类：用户提问，搜索参考资料，将提问和参考资料提交给模型，让模型总结回复
-"""
-import sys
-from pathlib import Path
-
-# 确保项目根目录在 sys.path 中，兼容直接运行和模块运行两种方式
-_project_root = Path(__file__).resolve().parent.parent
-if str(_project_root) not in sys.path:
-    sys.path.insert(0, str(_project_root))
+from __future__ import annotations
 
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import PromptTemplate
+
+from model.factory import chat_model
 from rag.vector_store import VectorStoreService
 from utils.prompt_loader import load_rag_prompts
-from langchain_core.prompts import PromptTemplate
-from model.factory import chat_model
 
 
-class RagSummarizeService(object):
-    def __init__(self):
+class RagSummarizeService:
+    """RAG 检索摘要服务。"""
+
+    def __init__(self) -> None:
         self.vector_store = VectorStoreService()
         self.retriever = self.vector_store.get_retriever()
         self.prompt_text = load_rag_prompts()
@@ -28,31 +23,24 @@ class RagSummarizeService(object):
         self.chain = self._init_chain()
 
     def _init_chain(self):
-        chain = self.prompt_template | self.model | StrOutputParser()
-        return chain
+        return self.prompt_template | self.model | StrOutputParser()
 
     def retriever_docs(self, query: str) -> list[Document]:
         return self.retriever.invoke(query)
 
     def rag_summarize(self, query: str) -> str:
-
         context_docs = self.retriever_docs(query)
-
-        context = ""
-        counter = 0
-        for doc in context_docs:
-            counter += 1
-            context += f"【参考资料{counter}】: 参考资料：{doc.page_content} | 参考元数据：{doc.metadata}\n"
-
-        return self.chain.invoke(
-            {
-                "input": query,
-                "context": context,
-            }
-        )
+        parts = [
+            f"【参考资料{i}】: 参考资料：{doc.page_content} | 参考元数据：{doc.metadata}"
+            for i, doc in enumerate(context_docs, start=1)
+        ]
+        context = "\n".join(parts)
+        return self.chain.invoke({"input": query, "context": context})
 
 
-if __name__ == '__main__':
+__all__ = ["RagSummarizeService"]
+
+
+if __name__ == "__main__":
     rag = RagSummarizeService()
-
     print(rag.rag_summarize("小户型适合哪些扫地机器人"))
